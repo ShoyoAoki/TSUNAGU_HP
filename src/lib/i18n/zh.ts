@@ -281,7 +281,7 @@ export const zh = {
       { label: "成立日期", en: "Founded", value: "2025年3月3日" },
       { label: "注册资本", en: "Capital", value: "500万日元" },
       { label: "代表取缔役", en: "CEO", value: "青木 翔阳" },
-      { label: "总部地址", en: "Head Office", value: "〒899-5211 日本鹿儿岛县姶良市加治木町反土4番15番地249" },
+      { label: "总部地址", en: "Head Office", value: "〒899-5231 日本鹿儿岛县姶良市加治木町反土4番15番地249" },
       { label: "东京办公室", en: "Tokyo Office", value: "〒153-0063 日本东京都目黑区目黑１丁目２４−１２ Orix目黑大厦 7F" },
     ],
     business: [

@@ -21,7 +21,7 @@ export default function CompanyClient() {
     {
       label: "本社所在地",
       en: "Head Office",
-      value: "〒899-5211 鹿児島県姶良市加治木町反土4番15番地249"
+      value: "〒899-5231 鹿児島県姶良市加治木町反土4番15番地249"
     },
     {
       label: "東京オフィス",

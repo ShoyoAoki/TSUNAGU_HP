@@ -2,6 +2,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
+import { preload } from "react-dom";
 import styles from "./CorporateHero.module.css";
 import { zh } from "@/lib/i18n/zh";
 const slides = [
@@ -11,7 +12,9 @@ const slides = [
   { title: "インターン採用支援", label: "次の世代とともに", copy: "学生の意欲と、企業の現場をつなぐ。受入目的や業務内容に合わせて、インターン採用を支援します。", image: "campus", alt: "大学キャンパスで話し合う学生のイメージ", href: "/service/internship" },
 ];
 const ja = { section: "TSUNAGUの採用支援", carousel: "カルーセル", slide: "スライド", cta: "事業紹介を見る", video: "砂時計を模した無限のアニメーション", position: (n: number, title: string) => `${n}枚目：${title}`, h1: ["中国人材採用", "人材紹介・定着支援"], parts: [["フィジカルAI","人材"],["日中バイリンガル","人材"],["インターン","採用支援"]] };
+const sandglassPoster = "/images/corporate-hero/sandglass-poster.webp";
 export default function CorporateHero({ locale = "ja" }: { locale?: "ja" | "zh" }) {
+  preload(sandglassPoster, { as: "image", fetchPriority: "high" });
   const t = locale === "zh" ? zh.hero : ja;
   const items = locale === "zh" ? slides.map((slide, i) => ({ ...slide, ...zh.hero.slides[i] })) : slides;
   const [active, setActive] = useState(0);
@@ -48,8 +51,18 @@ export default function CorporateHero({ locale = "ja" }: { locale?: "ja" | "zh" 
   useEffect(() => {
     const element = video.current;
     if (!element) return;
-    if (active === 0 && !hidden && !reduced) void element.play().catch(() => {});
-    else element.pause();
+    if (active !== 0 || hidden || reduced) {
+      element.pause();
+      return;
+    }
+
+    // Let the browser paint the first screen before starting video playback.
+    let frame = requestAnimationFrame(() => {
+      frame = requestAnimationFrame(() => {
+        void element.play().catch(() => {});
+      });
+    });
+    return () => cancelAnimationFrame(frame);
   }, [active, hidden, reduced]);
   const move = (n:number) => setActive(i => (i+n+items.length)%items.length);
   return <section className={styles.hero} aria-label={t.section} aria-roledescription={t.carousel} onFocusCapture={e=>{if((e.target as HTMLElement).matches?.(':focus-visible'))setFocused(true);}} onBlurCapture={e=>{if(!e.currentTarget.contains(e.relatedTarget as Node))setFocused(false);}}>
@@ -67,7 +80,7 @@ export default function CorporateHero({ locale = "ja" }: { locale?: "ja" | "zh" 
               </div>
               <div className={styles.photo}>
                 {i === 0
-                  ? <video ref={video} src="/videos/sandglass.mp4" poster="/images/corporate-hero/sandglass-poster.webp" muted loop playsInline preload="metadata" className={styles.sandglass} aria-label={t.video} />
+                  ? <video ref={video} src="/videos/sandglass-home.mp4" poster={sandglassPoster} muted loop playsInline preload="none" className={styles.sandglass} aria-label={t.video} />
                   : <Image src={`/images/corporate-hero/${slide.image}.png`} alt={slide.alt} fill sizes="100vw" className={styles.image} />}
               </div>
               <Link href={slide.href} tabIndex={i === active ? 0 : -1} className={styles.cta}>{t.cta} <span aria-hidden="true">↗</span></Link>
