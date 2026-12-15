@@ -26,11 +26,20 @@ function zhListing() {
   );
 }
 
+const pickupImages: Record<string, string> = {
+  "/images/news/starship-flight5.jpg": "/images/news/starship-flight5-pickup.webp",
+  "/images/news/china-japan-internship.png": "/images/news/china-japan-internship-pickup.webp",
+  "/images/news/ai-neural-profile.png": "/images/news/ai-neural-profile-pickup.webp",
+};
+
 function deferImages(cards: string) {
-  // The shared article cards keep their images for the news index.
+  // Use the smaller thumbnails only in the homepage news cards.
   return cards.replace(/<img\b[^>]*\ssrc="[^"]+"[^>]*>/g, image => {
-    const deferred = image.replace(/\ssrc="/, ' hidden data-pickup-src="');
-    const fallback = image.replace(/<img\b/, '<img loading="lazy"');
+    const thumbnail = image.replace(/(\ssrc=")([^"]+)"/, (_, attribute, src) => (
+      `${attribute}${pickupImages[src] ?? src}"`
+    ));
+    const deferred = thumbnail.replace(/\ssrc="/, ' hidden data-pickup-src="');
+    const fallback = thumbnail.replace(/<img\b/, '<img loading="lazy"');
     return `${deferred}<noscript>${fallback}</noscript>`;
   });
 }
