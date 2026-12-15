@@ -140,7 +140,7 @@ const organizationJsonLd = {
     {
       "@type": "PostalAddress",
       addressCountry: "JP",
-      postalCode: "899-5211",
+      postalCode: "899-5231",
       addressRegion: "鹿児島県",
       addressLocality: "姶良市",
       streetAddress: "加治木町反土4番15番地249",
