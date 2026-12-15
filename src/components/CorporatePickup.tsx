@@ -1,3 +1,6 @@
+"use client";
+
+import { useEffect, useRef } from "react";
 import styles from "./CorporatePickup.module.css";
 import articleStyles from "../app/news/article.module.css";
 import * as news from "../app/news/listing";
@@ -23,13 +26,58 @@ function zhListing() {
   );
 }
 
-export default function CorporatePickup({ locale = "ja" }: { locale?: "ja" | "zh" }){
- if (locale === "zh") return <section id="news" className={`om-wrap ${styles.pickup}`} aria-labelledby="pickup-heading">
-  <h2 id="pickup-heading" className={styles.heading}>{zh.pickup.heading}</h2>
-  <div className={`${articleStyles.article} ${styles.cards} ${styles.zhCards}`} dangerouslySetInnerHTML={{__html:zhListing()}} />
- </section>;
- return <section id="news" className={`om-wrap ${styles.pickup}`} aria-labelledby="pickup-heading">
-  <h2 id="pickup-heading" className={styles.heading}>PICK UP NEWS</h2>
-  <div className={`${articleStyles.article} ${styles.cards}`} dangerouslySetInnerHTML={{__html:listing}} />
- </section>;
+function deferImages(cards: string) {
+  // The shared article cards keep their images for the news index.
+  return cards.replace(/<img\b[^>]*\ssrc="[^"]+"[^>]*>/g, image => {
+    const deferred = image.replace(/\ssrc="/, ' hidden data-pickup-src="');
+    const fallback = image.replace(/<img\b/, '<img loading="lazy"');
+    return `${deferred}<noscript>${fallback}</noscript>`;
+  });
+}
+
+const deferredListings = { ja: deferImages(listing), zh: deferImages(zhListing()) };
+
+export default function CorporatePickup({ locale = "ja" }: { locale?: "ja" | "zh" }) {
+  const cards = useRef<HTMLDivElement>(null);
+  const chinese = locale === "zh";
+
+  useEffect(() => {
+    const row = cards.current?.querySelector(".articles");
+    if (!row) return;
+
+    let observer: IntersectionObserver | undefined;
+    const loadImages = () => {
+      observer?.disconnect();
+      row.querySelectorAll<HTMLImageElement>("img[data-pickup-src]").forEach(image => {
+        image.src = image.dataset.pickupSrc!;
+        image.hidden = false;
+        delete image.dataset.pickupSrc;
+      });
+    };
+    const watchDistance = () => {
+      if (!("IntersectionObserver" in window)) {
+        loadImages();
+        return;
+      }
+
+      observer = new IntersectionObserver(entries => {
+        if (entries.some(entry => entry.isIntersecting)) loadImages();
+      }, { rootMargin: "120px 0px" });
+      observer.observe(row);
+    };
+
+    if (window.scrollY > 0 || window.location.hash === "#news") watchDistance();
+    else window.addEventListener("scroll", watchDistance, { capture: true, once: true, passive: true });
+    row.addEventListener("focusin", loadImages, { once: true });
+    return () => {
+      window.removeEventListener("scroll", watchDistance, true);
+      row.removeEventListener("focusin", loadImages);
+      observer?.disconnect();
+    };
+  }, [locale]);
+
+  return <section id="news" className={`om-wrap ${styles.pickup}`} aria-labelledby="pickup-heading">
+    <h2 id="pickup-heading" className={styles.heading}>{chinese ? zh.pickup.heading : "PICK UP NEWS"}</h2>
+    <div ref={cards} className={`${articleStyles.article} ${styles.cards}${chinese ? ` ${styles.zhCards}` : ""}`} dangerouslySetInnerHTML={{ __html: deferredListings[locale] }} />
+  </section>;
 }
